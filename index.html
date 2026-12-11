@@ -48,7 +48,55 @@
 <script>
 let scanner;
 let busy = false;
+function verifyToken(token) {
+  const result = document.getElementById("result");
+  const status = document.getElementById("status");
 
+  result.innerText = "VERIFYING PASS...";
+  status.innerText = "Checking guest database...";
+
+  const callback = "crimsonVeilResponse";
+  const script = document.createElement("script");
+  let finished = false;
+
+  function cleanup() {
+    if (finished) return;
+    finished = true;
+    script.remove();
+    delete window[callback];
+    clearTimeout(timer);
+  }
+
+  window[callback] = function(data) {
+    cleanup();
+
+    result.innerText = data.message +
+      (data.name ? " — " + data.name : "");
+
+    status.innerText =
+      data.status === "VALID" ? "GUEST VERIFIED" :
+      data.status === "USED" ? "DUPLICATE ENTRY BLOCKED" :
+      data.status === "INVALID" ? "INVALID PASS" :
+      "PLEASE CHECK CONNECTION";
+  };
+
+  const timer = setTimeout(function() {
+    cleanup();
+    result.innerText = "CONNECTION TIMEOUT";
+  }, 15000);
+
+  script.onerror = function() {
+    cleanup();
+    result.innerText = "CONNECTION ERROR";
+  };
+
+  script.src =
+    "YOUR_APPS_SCRIPT_URL"
+    + "?callback=" + callback
+    + "&token=" + encodeURIComponent(token);
+
+  document.body.appendChild(script);
+}
 function startCamera() {
   if (!window.isSecureContext || !navigator.mediaDevices) {
     document.getElementById("status").innerText =
@@ -70,11 +118,7 @@ function startCamera() {
         "VERIFYING PASS...";
       document.getElementById("status").innerText = "";
 
-      // Google Apps Script connection will be added next.
-      document.getElementById("result").innerText =
-        "SCANNED: " + token;
-      document.getElementById("status").innerText =
-        "Verification connection pending.";
+verifyToken(token);
     }
   ).then(() => {
     document.getElementById("status").innerText =
