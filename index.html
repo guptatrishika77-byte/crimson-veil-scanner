@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CRIMSON VEIL Entry Scanner</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #171117;
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+    h1 { letter-spacing: 4px; }
+    #reader {
+      max-width: 400px;
+      margin: 25px auto;
+      color: black;
+      background: white;
+    }
+    #result {
+      padding: 20px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+    button {
+      padding: 14px 24px;
+      margin: 10px;
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<h1>CRIMSON VEIL</h1>
+<p>GUEST ENTRY VERIFICATION</p>
+
+<div id="reader"></div>
+<h2 id="result">READY TO SCAN</h2>
+<p id="status">Press Start Camera</p>
+
+<button onclick="startCamera()">START CAMERA</button>
+<button onclick="nextScan()">NEXT PASS</button>
+
+<script>
+let scanner;
+let busy = false;
+
+function startCamera() {
+  if (!window.isSecureContext || !navigator.mediaDevices) {
+    document.getElementById("status").innerText =
+      "Please open this website using HTTPS.";
+    return;
+  }
+
+  scanner = new Html5Qrcode("reader");
+
+  scanner.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: 250 },
+    function(token) {
+      if (busy) return;
+      busy = true;
+      scanner.pause(true);
+
+      document.getElementById("result").innerText =
+        "VERIFYING PASS...";
+      document.getElementById("status").innerText = "";
+
+      // Google Apps Script connection will be added next.
+      document.getElementById("result").innerText =
+        "SCANNED: " + token;
+      document.getElementById("status").innerText =
+        "Verification connection pending.";
+    }
+  ).then(() => {
+    document.getElementById("status").innerText =
+      "Camera started successfully.";
+  }).catch(error => {
+    document.getElementById("status").innerText =
+      "CAMERA ERROR: " + error;
+  });
+}
+
+function nextScan() {
+  if (scanner && busy) {
+    busy = false;
+    scanner.resume();
+    document.getElementById("result").innerText =
+      "READY TO SCAN";
+  }
+}
+</script>
+
+</body>
+</html>
